@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOOLSTOCK — Sistem Informasi Inventaris Perkakas</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Konfigurasi Tema Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#EFF6FF',
+                            100: '#DBEAFE',
+                            200: '#BFDBFE',
+                            500: '#3B82F6',
+                            600: '#2563EB',
+                            700: '#1D4ED8',
+                            800: '#1E40AF',
+                        },
+                        slate: {
+                            50: '#F8FAFC',
+                            100: '#F1F5F9',
+                            200: '#E2E8F0',
+                            300: '#CBD5E1',
+                            400: '#94A3B8',
+                            500: '#64748B',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1E293B',
+                            900: '#0F172A',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 2px 15px -3px rgba(15, 23, 42, 0.06), 0 4px 6px -4px rgba(15, 23, 42, 0.04)',
+                        'card': '0 10px 30px -5px rgba(37, 99, 235, 0.08)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+            color: #1E293B;
+            overflow-x: hidden;
+        }
+
+        /* Animasi Transisi Halus */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-backdrop {
+            animation: backdropIn 0.2s ease-out forwards;
+        }
+
+        @keyframes backdropIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-panel {
+            animation: panelIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes panelIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Kustomisasi Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- ===================================================================== -->
+    <!-- KONTAINER NOTIFIKASI TOAST                                            -->
+    <!-- ===================================================================== -->
+    <div id="toast-container" class="fixed top-5 right-5 z-[100] flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 1: LANDING PAGE / WELCOME PAGE                                -->
+    <!-- ===================================================================== -->
+    <div id="view-landing" class="min-h-screen flex flex-col bg-white">
+        <!-- Navbar Landing Page -->
+        <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-18 py-4">
+                    <!-- Logo Brand -->
+                    <a href="#beranda" class="flex items-center gap-3 group">
+                        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-600/20 group-hover:bg-blue-700 transition-colors">
+                            <i data-lucide="wrench" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-xl font-extrabold tracking-tight text-slate-800">TOOL<span class="text-blue-600">STOCK</span></span>
+                    </a>
+
+                    <!-- Menu Navigasi Desktop -->
+                    <nav class="hidden md:flex items-center gap-8">
+                        <a href="#beranda" class="text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">Beranda</a>
+                        <a href="#fitur" class="text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">Fitur</a>
+                        <a href="#tentang" class="text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">Tentang</a>
+                    </nav>
+
+                    <!-- Tombol Masuk & Menu Mobile -->
+                    <div class="flex items-center gap-3">
+                        <button onclick="navigateTo('login')" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm shadow-blue-600/20 transition-all active:scale-[0.98]">
+                            <span>Masuk</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                        <button id="mobile-landing-menu-btn" onclick="toggleLandingMobileMenu()" class="md:hidden p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors" aria-label="Buka Menu">
+                            <i data-lucide="menu" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Menu Navigasi Mobile -->
+                <div id="mobile-landing-menu" class="hidden md:hidden pb-4 pt-2 border-t border-slate-100 space-y-1">
+                    <a href="#beranda" onclick="toggleLandingMobileMenu()" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600">Beranda</a>
+                    <a href="#fitur" onclick="toggleLandingMobileMenu()" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600">Fitur</a>
+                    <a href="#tentang" onclick="toggleLandingMobileMenu()" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600">Tentang</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Hero Section -->
+        <main class="flex-grow">
+            <section id="beranda" class="relative overflow-hidden bg-gradient-to-b from-blue-50/70 via-white to-slate-50/50 pt-12 pb-20 lg:pt-20 lg:pb-28">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                        <!-- Kolom Teks Hero -->
+                        <div class="lg:col-span-6 space-y-6 text-center lg:text-left">
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-semibold tracking-wide">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-blue-600"></i>
+                                <span>Sistem Informasi Manajemen Perkakas</span>
+                            </div>
+                            
+                            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-800 leading-tight tracking-tight">
+                                Kelola Inventaris Perkakas Lebih <span class="text-blue-600">Mudah</span> dan <span class="text-blue-600">Efisien</span>
+                            </h1>
+                            
+                            <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">
+                                Pantau ketersediaan stok peralatan kerja, catat jumlah unit secara akurat, dan identifikasi kondisi perkakas baik maupun rusak dalam satu platform terpusat yang cepat dan terstruktur.
+                            </p>
+                            
+                            <div class="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+                                <button onclick="navigateTo('login')" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-7 py-3.5 rounded-xl shadow-lg shadow-blue-600/25 transition-all hover:-translate-y-0.5 active:translate-y-0">
+                                    <span>Mulai Sekarang</span>
+                                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                                </button>
+                                <a href="#fitur" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-7 py-3.5 rounded-xl border border-slate-200 transition-colors">
+                                    <span>Pelajari Fitur</span>
+                                </a>
+                            </div>
+
+                            <!-- Highlight Keunggulan Singkat -->
+                            <div class="pt-6 grid grid-cols-3 gap-4 border-t border-slate-200/80 max-w-lg mx-auto lg:mx-0">
+                                <div>
+                                    <p class="text-xl sm:text-2xl font-bold text-slate-800">Akurat</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">Pencatatan Stok</p>
+                                </div>
+                                <div>
+                                    <p class="text-xl sm:text-2xl font-bold text-blue-600">Real-Time</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">Pembaruan Kondisi</p>
+                                </div>
+                                <div>
+                                    <p class="text-xl sm:text-2xl font-bold text-slate-800">Terpusat</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">Kendali Aset Kerja</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Kolom Ilustrasi Visual Kartu Ringkasan Inventaris -->
+                        <div class="lg:col-span-6">
+                            <div class="relative mx-auto max-w-lg">
+                                <!-- Dekorasi Latar -->
+                                <div class="absolute -inset-3 bg-gradient-to-tr from-blue-600/15 to-sky-400/15 rounded-3xl blur-xl"></div>
+                                
+                                <!-- Kartu Preview UI Modern -->
+                                <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-card p-6 space-y-5">
+                                    <!-- Header Kartu -->
+                                    <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                                <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                                            </div>
+                                            <div>
+                                                <h3 class="text-sm font-bold text-slate-800">Ringkasan Stok Workshop</h3>
+                                                <p class="text-xs text-slate-500">Pemantauan Kondisi Perkakas</p>
+                                            </div>
+                                        </div>
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-200/60">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-green-600"></span>
+                                            Aktif
+                                        </span>
+                                    </div>
+
+                                    <!-- Mini Statistik -->
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-xs font-medium text-slate-500">Kondisi Baik</span>
+                                                <i data-lucide="check-circle-2" class="w-4 h-4 text-green-600"></i>
+                                            </div>
+                                            <p class="text-xl font-bold text-slate-800 mt-1">92% <span class="text-xs font-normal text-slate-500">Siap Pakai</span></p>
+                                        </div>
+                                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-xs font-medium text-slate-500">Perlu Perbaikan</span>
+                                                <i data-lucide="alert-triangle" class="w-4 h-4 text-red-600"></i>
+                                            </div>
+                                            <p class="text-xl font-bold text-slate-800 mt-1">8% <span class="text-xs font-normal text-slate-500">Terdata</span></p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Daftar Contoh Item Perkakas -->
+                                    <div class="space-y-2.5">
+                                        <div class="flex items-center justify-between p-3 rounded-xl border border-slate-100 hover:border-blue-100 bg-white transition-colors">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                                                    <i data-lucide="hammer" class="w-4 h-4"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="text-sm font-semibold text-slate-800">Palu Besi Standar</p>
+                                                    <p class="text-xs text-slate-500">10 Unit Tersedia</p>
+                                                </div>
+                                            </div>
+                                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">Baik</span>
+                                        </div>
+
+                                        <div class="flex items-center justify-between p-3 rounded-xl border border-slate-100 hover:border-blue-100 bg-white transition-colors">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                                                    <i data-lucide="screwdriver" class="w-4 h-4"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="text-sm font-semibold text-slate-800">Obeng Presisi Set</p>
+                                                    <p class="text-xs text-slate-500">15 Unit Tersedia</p>
+                                                </div>
+                                            </div>
+                                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">Baik</span>
+                                        </div>
+
+                                        <div class="flex items-center justify-between p-3 rounded-xl border border-slate-100 hover:border-blue-100 bg-white transition-colors">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-9 h-9 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
+                                                    <i data-lucide="wrench" class="w-4 h-4"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="text-sm font-semibold text-slate-800">Tang Kombinasi</p>
+                                                    <p class="text-xs text-slate-500">5 Unit Terdata</p>
+                                                </div>
+                                            </div>
+                                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Rusak</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bagian Fitur Unggulan -->
+            <section id="fitur" class="py-20 bg-white border-t border-slate-100">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center max-w-2xl mx-auto mb-14">
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Fitur Utama</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-2">Dirancang untuk Efisiensi Operasional</h2>
+                        <p class="text-slate-600 text-sm sm:text-base mt-3">Seluruh kebutuhan pencatatan, pemantauan kondisi fisik, dan pelaporan jumlah perkakas tersedia dalam satu antarmuka ringkas.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <!-- Fitur 1 -->
+                        <div class="p-7 rounded-2xl bg-slate-50/70 border border-slate-200/70 hover:bg-white hover:shadow-soft transition-all">
+                            <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center mb-5 shadow-sm shadow-blue-600/20">
+                                <i data-lucide="layers" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-800 mb-2">Pencatatan Stok Terstruktur</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">Tambahkan, perbarui, dan kelola daftar perkakas lengkap dengan jumlah unit secara rapi tanpa risiko data ganda.</p>
+                        </div>
+
+                        <!-- Fitur 2 -->
+                        <div class="p-7 rounded-2xl bg-slate-50/70 border border-slate-200/70 hover:bg-white hover:shadow-soft transition-all">
+                            <div class="w-12 h-12 rounded-xl bg-green-600 text-white flex items-center justify-center mb-5 shadow-sm shadow-green-600/20">
+                                <i data-lucide="activity" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-800 mb-2">Pemantauan Kondisi Barang</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">Identifikasi perkakas dalam kondisi baik maupun rusak secara instan untuk mempermudah jadwal perawatan dan pengadaan ulang.</p>
+                        </div>
+
+                        <!-- Fitur 3 -->
+                        <div class="p-7 rounded-2xl bg-slate-50/70 border border-slate-200/70 hover:bg-white hover:shadow-soft transition-all">
+                            <div class="w-12 h-12 rounded-xl bg-slate-800 text-white flex items-center justify-center mb-5 shadow-sm">
+                                <i data-lucide="search" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-800 mb-2">Pencarian & Filter Cepat</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">Temukan perkakas tertentu dalam hitungan detik menggunakan fitur pencarian nama, penyaringan status, serta pengurutan otomatis.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bagian Tentang Aplikasi -->
+            <section id="tentang" class="py-16 bg-slate-50 border-t border-slate-200/70">
+                <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="bg-blue-600 rounded-3xl p-8 sm:p-12 text-white flex flex-col md:flex-row items-center justify-between gap-8 shadow-xl shadow-blue-600/15">
+                        <div class="space-y-3 text-center md:text-left max-w-xl">
+                            <h2 class="text-2xl sm:text-3xl font-extrabold">Siap Mengelola Inventaris Perkakas Anda?</h2>
+                            <p class="text-blue-100 text-sm sm:text-base leading-relaxed">Masuk ke panel kendali TOOLSTOCK untuk mulai memantau ketersediaan dan kondisi seluruh peralatan kerja secara profesional.</p>
+                        </div>
+                        <button onclick="navigateTo('login')" class="shrink-0 inline-flex items-center gap-2.5 bg-white text-blue-600 hover:bg-blue-50 font-bold px-7 py-3.5 rounded-xl shadow-md transition-all">
+                            <span>Masuk ke Sistem</span>
+                            <i data-lucide="log-in" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer Landing Page -->
+        <footer class="bg-white border-t border-slate-200 py-8">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
+                        <i data-lucide="wrench" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-base font-extrabold text-slate-800">TOOL<span class="text-blue-600">STOCK</span></span>
+                    <span class="text-slate-300 mx-1">|</span>
+                    <span class="text-xs text-slate-500">Sistem Informasi Inventaris Perkakas</span>
+                </div>
+                <p class="text-xs text-slate-500 text-center sm:text-right">
+                    &copy; 2026 TOOLSTOCK. Hak Cipta Dilindungi Undang-Undang.
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 2: HALAMAN LOGIN                                              -->
+    <!-- ===================================================================== -->
+    <div id="view-login" class="hidden min-h-screen flex flex-col justify-center items-center bg-slate-50 px-4 py-12 relative">
+        <!-- Tombol Kembali ke Landing Page -->
+        <div class="w-full max-w-md mb-6">
+            <button onclick="navigateTo('landing')" class="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors py-1.5 px-3 rounded-xl hover:bg-white">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Kembali ke Beranda</span>
+            </button>
+        </div>
+
+        <!-- Kartu Form Login -->
+        <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200/90 shadow-soft p-8 sm:p-10 fade-in">
+            <!-- Header Login -->
+            <div class="text-center mb-8">
+                <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto mb-4 shadow-md shadow-blue-600/20">
+                    <i data-lucide="wrench" class="w-6 h-6"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold text-slate-800 tracking-tight">Selamat Datang Kembali</h1>
+                <p class="text-sm text-slate-500 mt-1.5">Masuk ke akun <span class="font-semibold text-slate-700">TOOLSTOCK</span> untuk mengelola inventaris perkakas.</p>
+            </div>
+
+            <!-- Form Login -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5" novalidate>
+                <!-- Input Username -->
+                <div>
+                    <label for="login-username" class="block text-sm font-semibold text-slate-700 mb-1.5">Username</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </div>
+                        <input 
+                            type="text" 
+                            id="login-username" 
+                            autocomplete="off"
+                            placeholder="Masukkan username" 
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-all"
+                        >
+                    </div>
+                    <p id="login-username-error" class="hidden text-xs text-red-600 mt-1.5 flex items-center gap-1">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                        <span>Username wajib diisi.</span>
+                    </p>
+                </div>
+
+                <!-- Input Password -->
+                <div>
+                    <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </div>
+                        <input 
+                            type="password" 
+                            id="login-password" 
+                            placeholder="Masukkan password" 
+                            class="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-all"
+                        >
+                        <button 
+                            type="button" 
+                            id="toggle-password-btn"
+                            onclick="togglePasswordVisibility()" 
+                            class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                            aria-label="Tampilkan atau sembunyikan password"
+                        >
+                            <i id="toggle-password-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p id="login-password-error" class="hidden text-xs text-red-600 mt-1.5 flex items-center gap-1">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                        <span>Password wajib diisi.</span>
+                    </p>
+                </div>
+
+                <!-- Pesan Error Autentikasi -->
+                <div id="login-auth-alert" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2.5">
+                    <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 text-red-600"></i>
+                    <span>Username atau password yang Anda masukkan tidak sesuai.</span>
+                </div>
+
+                <!-- Tombol Submit Login -->
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-xl shadow-md shadow-blue-600/20 transition-all flex items-center justify-center gap-2 active:scale-[0.99]">
+                    <span>Login</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+
+        <p class="text-xs text-slate-400 mt-8">&copy; 2026 TOOLSTOCK. Sistem Informasi Inventaris Perkakas.</p>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 3: DASHBOARD UTAMA & MANAJEMEN INVENTARIS (ADMIN PANEL)       -->
+    <!-- ===================================================================== -->
+    <div id="view-app" class="hidden min-h-screen flex bg-slate-50">
+        
+        <!-- Backdrop Sidebar Mobile -->
+        <div id="sidebar-backdrop" onclick="closeMobileSidebar()" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden"></div>
+
+        <!-- Sidebar Navigasi -->
+        <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+            <!-- Header Logo Sidebar -->
+            <div class="h-16 px-6 flex items-center justify-between border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm shadow-blue-600/20">
+                        <i data-lucide="wrench" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-lg font-extrabold tracking-tight text-slate-800">TOOL<span class="text-blue-600">STOCK</span></span>
+                </div>
+                <button onclick="closeMobileSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Menu Navigasi Sidebar -->
+            <div class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+                <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">Menu Utama</p>
+                
+                <button id="nav-btn-dashboard" onclick="switchAppTab('dashboard')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-blue-50 text-blue-600">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Dashboard</span>
+                </button>
+
+                <button id="nav-btn-inventory" onclick="switchAppTab('inventory')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition-all">
+                    <i data-lucide="package" class="w-4 h-4"></i>
+                    <span>Data Inventaris</span>
+                </button>
+
+                <button onclick="openAddModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-blue-50/70 hover:text-blue-600 transition-all">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Tambah Barang</span>
+                </button>
+            </div>
+
+            <!-- Tombol Logout di Bagian Bawah Sidebar -->
+            <div class="p-4 border-t border-slate-100">
+                <button onclick="openLogoutModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Kontainer Konten Utama (Topbar + Main Area) -->
+        <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
+            
+            <!-- Topbar -->
+            <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+                <!-- Kiri: Toggle Mobile + Judul Halaman -->
+                <div class="flex items-center gap-3">
+                    <button onclick="openMobileSidebar()" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors" aria-label="Buka Sidebar">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h2 id="topbar-page-title" class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Dashboard</h2>
+                    </div>
+                </div>
+
+                <!-- Kanan: Waktu Real-Time, Notifikasi & Profil -->
+                <div class="flex items-center gap-3 sm:gap-5">
+                    <!-- Tanggal & Waktu -->
+                    <div class="hidden md:flex items-center gap-2 text-xs font-medium text-slate-500 bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200/70">
+                        <i data-lucide="calendar-clock" class="w-4 h-4 text-blue-600"></i>
+                        <span id="realtime-clock">Memuat waktu...</span>
+                    </div>
+
+                    <!-- Tombol Notifikasi Fungsional -->
+                    <div class="relative">
+                        <button id="notif-btn" onclick="toggleNotificationPopover()" class="relative p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors" aria-label="Notifikasi Kondisi Perkakas">
+                            <i data-lucide="bell" class="w-5 h-5"></i>
+                            <span id="notif-badge" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-red-600 ring-2 ring-white"></span>
+                        </button>
+
+                        <!-- Popover Notifikasi -->
+                        <div id="notif-popover" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-slate-200 shadow-lg p-4 z-50 fade-in">
+                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                                <h4 class="text-sm font-bold text-slate-800">Status Kondisi Perkakas</h4>
+                                <span id="notif-damaged-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-600">0 Rusak</span>
+                            </div>
+                            <div id="notif-list" class="py-3 max-h-60 overflow-y-auto space-y-2 text-xs">
+                                <!-- Diisi secara dinamis -->
+                            </div>
+                            <button onclick="toggleNotificationPopover(); switchAppTab('inventory');" class="w-full mt-1 py-2 text-center text-xs font-semibold text-blue-600 hover:bg-blue-50 rounded-xl transition-colors">
+                                Lihat Semua Inventaris
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Profil Pengguna -->
+                    <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+                        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-xs">
+                            <i data-lucide="user-check" class="w-4 h-4"></i>
+                        </div>
+                        <div class="hidden sm:block text-left">
+                            <p class="text-xs font-bold text-slate-800 leading-none">Administrator</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Pengelola Gudang</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Konten Dinamis Aplikasi -->
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                
+                <!-- ========================================================= -->
+                <!-- SUB-HALAMAN A: DASHBOARD RINGKASAN                        -->
+                <!-- ========================================================= -->
+                <section id="tab-dashboard" class="space-y-6 fade-in">
+                    <!-- Banner Sapaan Singkat -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800">Ringkasan Inventaris Perkakas</h3>
+                            <p class="text-sm text-slate-500 mt-1">Pantau statistik ketersediaan unit serta kondisi kelayakan perkakas secara menyeluruh.</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button onclick="openAddModal()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm shadow-blue-600/20 transition-all">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Tambah Barang</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4 Kartu Statistik Utama -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                        <!-- Kartu 1: Total Jenis Barang -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-soft hover:border-blue-200 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Jenis Barang</span>
+                                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                    <i data-lucide="layers" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-baseline gap-2">
+                                <h4 id="stat-total-types" class="text-3xl font-extrabold text-slate-800">0</h4>
+                                <span class="text-xs font-medium text-slate-500">Kategori</span>
+                            </div>
+                        </div>
+
+                        <!-- Kartu 2: Total Jumlah Barang -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-soft hover:border-blue-200 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Jumlah Barang</span>
+                                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                    <i data-lucide="archive" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-baseline gap-2">
+                                <h4 id="stat-total-units" class="text-3xl font-extrabold text-slate-800">0</h4>
+                                <span class="text-xs font-medium text-slate-500">Unit Fisik</span>
+                            </div>
+                        </div>
+
+                        <!-- Kartu 3: Barang Kondisi Baik -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-soft hover:border-green-200 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kondisi Baik</span>
+                                <div class="w-10 h-10 rounded-xl bg-green-50 text-green-600 flex items-center justify-center">
+                                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-baseline gap-2">
+                                <h4 id="stat-good-units" class="text-3xl font-extrabold text-green-600">0</h4>
+                                <span id="stat-good-types" class="text-xs font-medium text-slate-500">(0 jenis)</span>
+                            </div>
+                        </div>
+
+                        <!-- Kartu 4: Barang Kondisi Rusak -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-soft hover:border-red-200 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kondisi Rusak</span>
+                                <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+                                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-baseline gap-2">
+                                <h4 id="stat-damaged-units" class="text-3xl font-extrabold text-red-600">0</h4>
+                                <span id="stat-damaged-types" class="text-xs font-medium text-slate-500">(0 jenis)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grid Visual Distribusi & Daftar Terbaru -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Rasio Kondisi Perkakas -->
+                        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-soft flex flex-col justify-between">
+                            <div>
+                                <h4 class="text-base font-bold text-slate-800">Rasio Kelayakan Perkakas</h4>
+                                <p class="text-xs text-slate-500 mt-1">Perbandingan persentase unit siap pakai dan unit rusak.</p>
+
+                                <div class="mt-6 space-y-5">
+                                    <!-- Progress Bar Baik -->
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                            <span class="text-slate-700 flex items-center gap-1.5">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-green-600"></span>
+                                                Kondisi Baik
+                                            </span>
+                                            <span id="ratio-good-label" class="text-green-600">0%</span>
+                                        </div>
+                                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                            <div id="ratio-good-bar" class="h-full bg-green-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Progress Bar Rusak -->
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                            <span class="text-slate-700 flex items-center gap-1.5">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                                                Kondisi Rusak
+                                            </span>
+                                            <span id="ratio-damaged-label" class="text-red-600">0%</span>
+                                        </div>
+                                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                            <div id="ratio-damaged-bar" class="h-full bg-red-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-8 pt-4 border-t border-slate-100">
+                                <button onclick="switchAppTab('inventory')" class="w-full py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-600 text-xs font-bold transition-colors flex items-center justify-center gap-2">
+                                    <span>Kelola Seluruh Data Inventaris</span>
+                                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Pratinjau Daftar Perkakas -->
+                        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-soft">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h4 class="text-base font-bold text-slate-800">Daftar Perkakas Terkini</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">Ringkasan data inventaris perkakas yang tercatat.</p>
+                                </div>
+                                <button onclick="switchAppTab('inventory')" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Semua</button>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                            <th class="py-3 px-3">Nama Barang</th>
+                                            <th class="py-3 px-3">Jumlah</th>
+                                            <th class="py-3 px-3 text-right">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashboard-recent-table" class="divide-y divide-slate-100 text-sm">
+                                        <!-- Diisi secara dinamis -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SUB-HALAMAN B: DATA INVENTARIS (CRUD LENGKAP)             -->
+                <!-- ========================================================= -->
+                <section id="tab-inventory" class="hidden space-y-6 fade-in">
+                    <!-- Header Bagian Data Inventaris -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800">Daftar Inventaris Perkakas</h3>
+                            <p class="text-sm text-slate-500">Kelola penambahan, pembaruan jumlah, dan status kondisi setiap perkakas.</p>
+                        </div>
+                        <button onclick="openAddModal()" class="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm shadow-blue-600/20 transition-all shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Tambah Barang</span>
+                        </button>
+                    </div>
+
+                    <!-- Kartu Utama Tabel + Kontrol Filter -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-soft overflow-hidden">
+                        
+                        <!-- Toolbar Pencarian, Filter & Urutan -->
+                        <div class="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/40 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                            <!-- Search Bar -->
+                            <div class="relative flex-1 max-w-md">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                    <i data-lucide="search" class="w-4 h-4"></i>
+                                </div>
+                                <input 
+                                    type="text" 
+                                    id="search-input" 
+                                    oninput="handleFilterChange()"
+                                    placeholder="Cari nama perkakas..." 
+                                    class="w-full pl-10 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-all"
+                                >
+                                <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" title="Bersihkan pencarian">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <!-- Filter Status & Sorting -->
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                <!-- Filter Status -->
+                                <div class="relative">
+                                    <select id="filter-status" onchange="handleFilterChange()" class="w-full sm:w-44 appearance-none pl-3.5 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 cursor-pointer">
+                                        <option value="all">Semua Status</option>
+                                        <option value="Baik">Status: Baik</option>
+                                        <option value="Rusak">Status: Rusak</option>
+                                    </select>
+                                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+
+                                <!-- Sorting -->
+                                <div class="relative">
+                                    <select id="sort-by" onchange="handleFilterChange()" class="w-full sm:w-48 appearance-none pl-3.5 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 cursor-pointer">
+                                        <option value="newest">Urutkan: Terbaru</option>
+                                        <option value="name-asc">Nama Barang (A - Z)</option>
+                                        <option value="name-desc">Nama Barang (Z - A)</option>
+                                        <option value="qty-desc">Jumlah Terbanyak</option>
+                                        <option value="qty-asc">Jumlah Tersedikit</option>
+                                    </select>
+                                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                                        <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tabel Data Inventaris -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/80 border-b border-slate-200/80 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3.5 px-5 w-16">No</th>
+                                        <th class="py-3.5 px-5">Nama Barang</th>
+                                        <th class="py-3.5 px-5 w-36">Jumlah</th>
+                                        <th class="py-3.5 px-5 w-40">Status Barang</th>
+                                        <th class="py-3.5 px-5 w-44 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm text-slate-700">
+                                    <!-- Baris tabel dirender secara dinamis -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Empty State (Jika data kosong atau tidak ditemukan) -->
+                        <div id="inventory-empty-state" class="hidden py-16 px-4 text-center">
+                            <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
+                                <i data-lucide="package-open" class="w-8 h-8"></i>
+                            </div>
+                            <h4 id="empty-state-title" class="text-base font-bold text-slate-800">Belum Ada Data Perkakas</h4>
+                            <p id="empty-state-desc" class="text-sm text-slate-500 max-w-md mx-auto mt-1.5">Mulai tambahkan inventaris perkakas pertama Anda untuk memantau stok dan kondisi peralatan.</p>
+                            <button id="empty-state-action" onclick="openAddModal()" class="mt-5 inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-all">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Tambah Barang Sekarang</span>
+                            </button>
+                        </div>
+
+                        <!-- Footer Tabel: Informasi Jumlah & Pagination -->
+                        <div id="pagination-footer" class="px-5 py-4 border-t border-slate-100 bg-slate-50/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <p id="pagination-info" class="text-xs font-medium text-slate-500">
+                                Menampilkan 0 dari 0 barang
+                            </p>
+                            <div id="pagination-controls" class="flex items-center gap-1.5">
+                                <!-- Tombol pagination dirender secara dinamis -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: FORM TAMBAH / EDIT BARANG                                    -->
+    <!-- ===================================================================== -->
+    <div id="item-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs modal-backdrop">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden modal-panel">
+            <!-- Header Modal -->
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div id="item-modal-icon-box" class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i id="item-modal-icon" data-lucide="plus-circle" class="w-5 h-5"></i>
+                    </div>
+                    <h3 id="item-modal-title" class="text-base font-bold text-slate-800">Tambah Barang Baru</h3>
+                </div>
+                <button onclick="closeItemModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Form Modal -->
+            <form id="item-form" onsubmit="handleSaveItem(event)" class="p-6 space-y-4" novalidate>
+                <input type="hidden" id="item-id">
+
+                <!-- Nama Barang -->
+                <div>
+                    <label for="item-name" class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Barang <span class="text-red-600">*</span></label>
+                    <input 
+                        type="text" 
+                        id="item-name" 
+                        placeholder="Contoh: Palu, Obeng, Bor Listrik" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-all"
+                    >
+                    <p id="item-name-error" class="hidden text-xs text-red-600 mt-1.5 flex items-center gap-1">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                        <span>Nama barang tidak boleh kosong.</span>
+                    </p>
+                </div>
+
+                <!-- Jumlah Barang -->
+                <div>
+                    <label for="item-qty" class="block text-sm font-semibold text-slate-700 mb-1.5">Jumlah Barang <span class="text-red-600">*</span></label>
+                    <input 
+                        type="number" 
+                        id="item-qty" 
+                        min="1" 
+                        step="1"
+                        placeholder="Masukkan jumlah unit" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-all"
+                    >
+                    <p id="item-qty-error" class="hidden text-xs text-red-600 mt-1.5 flex items-center gap-1">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                        <span>Jumlah barang harus berupa angka lebih dari 0.</span>
+                    </p>
+                </div>
+
+                <!-- Status Barang -->
+                <div>
+                    <label for="item-status" class="block text-sm font-semibold text-slate-700 mb-1.5">Status Barang <span class="text-red-600">*</span></label>
+                    <div class="relative">
+                        <select id="item-status" class="w-full appearance-none px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 cursor-pointer transition-all">
+                            <option value="Baik">Baik</option>
+                            <option value="Rusak">Rusak</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Form -->
+                <div class="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+                    <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                        Batal
+                    </button>
+                    <button type="submit" id="item-modal-submit-btn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition-all">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: KONFIRMASI HAPUS BARANG                                      -->
+    <!-- ===================================================================== -->
+    <div id="delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs modal-backdrop">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6 text-center modal-panel">
+            <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Hapus Data Barang?</h3>
+            <p class="text-sm text-slate-500 mt-2">
+                Anda akan menghapus <span id="delete-item-name" class="font-bold text-slate-700">barang ini</span> dari daftar inventaris. Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div class="mt-6 flex items-center justify-center gap-3">
+                <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                    Batal
+                </button>
+                <button type="button" onclick="confirmDeleteItem()" class="flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm shadow-red-600/20 transition-colors">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: KONFIRMASI LOGOUT                                            -->
+    <!-- ===================================================================== -->
+    <div id="logout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs modal-backdrop">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6 text-center modal-panel">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="log-out" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Konfirmasi Keluar</h3>
+            <p class="text-sm text-slate-500 mt-2">
+                Apakah Anda yakin ingin keluar dari sesi pengelolaan inventaris TOOLSTOCK?
+            </p>
+            <div class="mt-6 flex items-center justify-center gap-3">
+                <button type="button" onclick="closeLogoutModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                    Batal
+                </button>
+                <button type="button" onclick="confirmLogout()" class="flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm shadow-red-600/20 transition-colors">
+                    Keluar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LOGIKA APLIKASI (VANILLA JAVASCRIPT)                                  -->
+    <!-- ===================================================================== -->
+    <script>
+        // ===================================================================
+        // 1. KONFIGURASI INTERNAL & STATE APLIKASI
+        // ===================================================================
+        const STORAGE_KEY_ITEMS = 'toolstock_inventory_records_v1';
+        const STORAGE_KEY_AUTH  = 'toolstock_session_active_v1';
+
+        const AUTH_CREDENTIALS = {
+            username: 'admin',
+            password: 'admin123'
+        };
+
+        // Data awal realistis saat aplikasi pertama kali dijalankan
+        const INITIAL_INVENTORY = [
+            { id: 'TS-101', name: 'Palu', quantity: 10, status: 'Baik', updatedAt: Date.now() - 8000 },
+            { id: 'TS-102', name: 'Obeng', quantity: 15, status: 'Baik', updatedAt: Date.now() - 7000 },
+            { id: 'TS-103', name: 'Tang', quantity: 5, status: 'Rusak', updatedAt: Date.now() - 6000 },
+            { id: 'TS-104', name: 'Kunci Inggris', quantity: 8, status: 'Baik', updatedAt: Date.now() - 5000 },
+            { id: 'TS-105', name: 'Bor Listrik', quantity: 4, status: 'Baik', updatedAt: Date.now() - 4000 },
+            { id: 'TS-106', name: 'Gergaji Besi', quantity: 6, status: 'Baik', updatedAt: Date.now() - 3000 },
+            { id: 'TS-107', name: 'Meteran Gulung', quantity: 12, status: 'Baik', updatedAt: Date.now() - 2000 },
+            { id: 'TS-108', name: 'Gerinda Tangan', quantity: 2, status: 'Rusak', updatedAt: Date.now() - 1000 }
+        ];
+
+        let inventoryData = [];
+        let currentTab = 'dashboard';
+        let currentPage = 1;
+        const itemsPerPage = 6;
+        let itemToDeleteId = null;
+
+        // ===================================================================
+        // 2. INISIALISASI PENYIMPANAN INTERNAL
+        // ===================================================================
+        function loadInventoryData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_ITEMS);
+                if (raw === null) {
+                    inventoryData = [...INITIAL_INVENTORY];
+                    saveInventoryData();
+                } else {
+                    const parsed = JSON.parse(raw);
+                    inventoryData = Array.isArray(parsed) ? parsed : [];
+                }
+            } catch (err) {
+                inventoryData = [...INITIAL_INVENTORY];
+            }
+        }
+
+        function saveInventoryData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(inventoryData));
+            } catch (err) {
+                showToast('Terjadi kendala saat menyimpan perubahan data.', 'error');
+            }
+        }
+
+        function isAuthenticated() {
+            return localStorage.getItem(STORAGE_KEY_AUTH) === 'true';
+        }
+
+        function setAuthenticated(status) {
+            if (status) {
+                localStorage.setItem(STORAGE_KEY_AUTH, 'true');
+            } else {
+                localStorage.removeItem(STORAGE_KEY_AUTH);
+            }
+        }
+
+        // ===================================================================
+        // 3. NAVIGASI SPA (SINGLE PAGE APPLICATION)
+        // ===================================================================
+        function navigateTo(viewName) {
+            const viewLanding = document.getElementById('view-landing');
+            const viewLogin = document.getElementById('view-login');
+            const viewApp = document.getElementById('view-app');
+
+            // Sembunyikan semua halaman
+            viewLanding.classList.add('hidden');
+            viewLogin.classList.add('hidden');
+            viewApp.classList.add('hidden');
+
+            if (viewName === 'landing') {
+                viewLanding.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (viewName === 'login') {
+                if (isAuthenticated()) {
+                    navigateTo('app');
+                    return;
+                }
+                resetLoginForm();
+                viewLogin.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (viewName === 'app') {
+                if (!isAuthenticated()) {
+                    navigateTo('login');
+                    return;
+                }
+                viewApp.classList.remove('hidden');
+                switchAppTab(currentTab);
+                refreshAllViews();
+            }
+
+            lucide.createIcons();
+        }
+
+        function toggleLandingMobileMenu() {
+            const menu = document.getElementById('mobile-landing-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        function switchAppTab(tabName) {
+            currentTab = tabName;
+            const tabDashboard = document.getElementById('tab-dashboard');
+            const tabInventory = document.getElementById('tab-inventory');
+            const btnDashboard = document.getElementById('nav-btn-dashboard');
+            const btnInventory = document.getElementById('nav-btn-inventory');
+            const pageTitle = document.getElementById('topbar-page-title');
+
+            const activeClasses = ['bg-blue-50', 'text-blue-600', 'font-semibold'];
+            const inactiveClasses = ['text-slate-600', 'hover:bg-slate-100/80', 'hover:text-slate-900', 'font-medium'];
+
+            if (tabName === 'dashboard') {
+                tabDashboard.classList.remove('hidden');
+                tabInventory.classList.add('hidden');
+                pageTitle.textContent = 'Dashboard';
+
+                btnDashboard.classList.add(...activeClasses);
+                btnDashboard.classList.remove(...inactiveClasses);
+
+                btnInventory.classList.remove(...activeClasses);
+                btnInventory.classList.add(...inactiveClasses);
+            } else {
+                tabDashboard.classList.add('hidden');
+                tabInventory.classList.remove('hidden');
+                pageTitle.textContent = 'Data Inventaris';
+
+                btnInventory.classList.add(...activeClasses);
+                btnInventory.classList.remove(...inactiveClasses);
+
+                btnDashboard.classList.remove(...activeClasses);
+                btnDashboard.classList.add(...inactiveClasses);
+            }
+
+            closeMobileSidebar();
+            refreshAllViews();
+        }
+
+        function openMobileSidebar() {
+            document.getElementById('app-sidebar').classList.remove('-translate-x-full');
+            document.getElementById('sidebar-backdrop').classList.remove('hidden');
+        }
+
+        function closeMobileSidebar() {
+            document.getElementById('app-sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebar-backdrop').classList.add('hidden');
+        }
+
+        // ===================================================================
+        // 4. AUTENTIKASI (LOGIN & LOGOUT)
+        // ===================================================================
+        function resetLoginForm() {
+            document.getElementById('login-form').reset();
+            document.getElementById('login-username-error').classList.add('hidden');
+            document.getElementById('login-password-error').classList.add('hidden');
+            document.getElementById('login-auth-alert').classList.add('hidden');
+            
+            const pwdInput = document.getElementById('login-password');
+            const pwdIcon = document.getElementById('toggle-password-icon');
+            pwdInput.type = 'password';
+            pwdIcon.setAttribute('data-lucide', 'eye');
+            lucide.createIcons();
+        }
+
+        function togglePasswordVisibility() {
+            const pwdInput = document.getElementById('login-password');
+            const pwdIcon = document.getElementById('toggle-password-icon');
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                pwdIcon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                pwdInput.type = 'password';
+                pwdIcon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+
+            const usernameInput = document.getElementById('login-username');
+            const passwordInput = document.getElementById('login-password');
+            const usernameErr = document.getElementById('login-username-error');
+            const passwordErr = document.getElementById('login-password-error');
+            const authAlert = document.getElementById('login-auth-alert');
+
+            const usernameVal = usernameInput.value.trim();
+            const passwordVal = passwordInput.value;
+
+            let isValid = true;
+
+            if (!usernameVal) {
+                usernameErr.classList.remove('hidden');
+                isValid = false;
+            } else {
+                usernameErr.classList.add('hidden');
+            }
+
+            if (!passwordVal) {
+                passwordErr.classList.remove('hidden');
+                isValid = false;
+            } else {
+                passwordErr.classList.add('hidden');
+            }
+
+            authAlert.classList.add('hidden');
+
+            if (!isValid) return;
+
+            if (usernameVal === AUTH_CREDENTIALS.username && passwordVal === AUTH_CREDENTIALS.password) {
+                setAuthenticated(true);
+                showToast('Login berhasil. Selamat datang di TOOLSTOCK!', 'success');
+                navigateTo('app');
+            } else {
+                authAlert.classList.remove('hidden');
+                showToast('Login gagal. Periksa kembali username dan password Anda.', 'error');
+            }
+        }
+
+        function openLogoutModal() {
+            document.getElementById('logout-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeLogoutModal() {
+            document.getElementById('logout-modal').classList.add('hidden');
+        }
+
+        function confirmLogout() {
+            closeLogoutModal();
+            setAuthenticated(false);
+            showToast('Anda telah keluar dari sistem.', 'info');
+            navigateTo('landing');
+        }
+
+        // ===================================================================
+        // 5. OPERASI CRUD INVENTARIS PERKAKAS
+        // ===================================================================
+        function openAddModal() {
+            closeMobileSidebar();
+            document.getElementById('item-form').reset();
+            document.getElementById('item-id').value = '';
+            document.getElementById('item-status').value = 'Baik';
+            
+            document.getElementById('item-name-error').classList.add('hidden');
+            document.getElementById('item-qty-error').classList.add('hidden');
+
+            document.getElementById('item-modal-title').textContent = 'Tambah Barang Baru';
+            document.getElementById('item-modal-submit-btn').textContent = 'Simpan';
+            document.getElementById('item-modal-icon').setAttribute('data-lucide', 'plus-circle');
+
+            document.getElementById('item-modal').classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => document.getElementById('item-name').focus(), 50);
+        }
+
+        function openEditModal(id) {
+            const item = inventoryData.find(entry => entry.id === id);
+            if (!item) return;
+
+            document.getElementById('item-name-error').classList.add('hidden');
+            document.getElementById('item-qty-error').classList.add('hidden');
+
+            document.getElementById('item-id').value = item.id;
+            document.getElementById('item-name').value = item.name;
+            document.getElementById('item-qty').value = item.quantity;
+            document.getElementById('item-status').value = item.status;
+
+            document.getElementById('item-modal-title').textContent = 'Edit Data Barang';
+            document.getElementById('item-modal-submit-btn').textContent = 'Simpan Perubahan';
+            document.getElementById('item-modal-icon').setAttribute('data-lucide', 'edit-3');
+
+            document.getElementById('item-modal').classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => document.getElementById('item-name').focus(), 50);
+        }
+
+        function closeItemModal() {
+            document.getElementById('item-modal').classList.add('hidden');
+        }
+
+        function handleSaveItem(event) {
+            event.preventDefault();
+
+            const idVal = document.getElementById('item-id').value;
+            const nameInput = document.getElementById('item-name');
+            const qtyInput = document.getElementById('item-qty');
+            const statusInput = document.getElementById('item-status');
+
+            const nameError = document.getElementById('item-name-error');
+            const qtyError = document.getElementById('item-qty-error');
+
+            const nameVal = nameInput.value.trim();
+            const qtyVal = Number(qtyInput.value);
+            const statusVal = statusInput.value;
+
+            let valid = true;
+
+            if (!nameVal) {
+                nameError.classList.remove('hidden');
+                valid = false;
+            } else {
+                nameError.classList.add('hidden');
+            }
+
+            if (!qtyInput.value || isNaN(qtyVal) || qtyVal <= 0 || !Number.isInteger(qtyVal)) {
+                qtyError.classList.remove('hidden');
+                valid = false;
+            } else {
+                qtyError.classList.add('hidden');
+            }
+
+            if (!valid) return;
+
+            if (idVal) {
+                // Mode Update
+                const index = inventoryData.findIndex(item => item.id === idVal);
+                if (index !== -1) {
+                    inventoryData[index] = {
+                        ...inventoryData[index],
+                        name: nameVal,
+                        quantity: qtyVal,
+                        status: statusVal,
+                        updatedAt: Date.now()
+                    };
+                    saveInventoryData();
+                    showToast(`Data "${nameVal}" berhasil diperbarui.`, 'success');
+                }
+            } else {
+                // Mode Create
+                const newItem = {
+                    id: 'TS-' + Date.now(),
+                    name: nameVal,
+                    quantity: qtyVal,
+                    status: statusVal,
+                    updatedAt: Date.now()
+                };
+                inventoryData.unshift(newItem);
+                currentPage = 1;
+                saveInventoryData();
+                showToast(`Barang "${nameVal}" berhasil ditambahkan.`, 'success');
+            }
+
+            closeItemModal();
+            refreshAllViews();
+        }
+
+        function openDeleteModal(id) {
+            const item = inventoryData.find(entry => entry.id === id);
+            if (!item) return;
+
+            itemToDeleteId = id;
+            document.getElementById('delete-item-name').textContent = `"${item.name}"`;
+            document.getElementById('delete-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeDeleteModal() {
+            itemToDeleteId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        function confirmDeleteItem() {
+            if (!itemToDeleteId) return;
+
+            const deletedItem = inventoryData.find(entry => entry.id === itemToDeleteId);
+            inventoryData = inventoryData.filter(entry => entry.id !== itemToDeleteId);
+            saveInventoryData();
+
+            closeDeleteModal();
+            refreshAllViews();
+
+            if (deletedItem) {
+                showToast(`Barang "${deletedItem.name}" telah dihapus.`, 'success');
+            }
+        }
+
+        // ===================================================================
+        // 6. PENCARIAN, FILTER, SORTING & PAGINATION
+        // ===================================================================
+        function handleFilterChange() {
+            currentPage = 1;
+            const searchVal = document.getElementById('search-input').value;
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (searchVal.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderInventoryTable();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            currentPage = 1;
+            renderInventoryTable();
+        }
+
+        function getProcessedInventory() {
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('filter-status').value;
+            const sortBy = document.getElementById('sort-by').value;
+
+            let filtered = inventoryData.filter(item => {
+                const matchesName = item.name.toLowerCase().includes(searchQuery);
+                const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
+                return matchesName && matchesStatus;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortBy === 'name-asc') {
+                    return a.name.localeCompare(b.name, 'id', { sensitivity: 'base' });
+                } else if (sortBy === 'name-desc') {
+                    return b.name.localeCompare(a.name, 'id', { sensitivity: 'base' });
+                } else if (sortBy === 'qty-desc') {
+                    return b.quantity - a.quantity;
+                } else if (sortBy === 'qty-asc') {
+                    return a.quantity - b.quantity;
+                } else {
+                    return (b.updatedAt || 0) - (a.updatedAt || 0);
+                }
+            });
+
+            return filtered;
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            renderInventoryTable();
+        }
+
+        // ===================================================================
+        // 7. RENDERING UI (STATISTIK, TABEL, NOTIFIKASI)
+        // ===================================================================
+        function refreshAllViews() {
+            renderDashboardStats();
+            renderNotificationPopover();
+            renderInventoryTable();
+            lucide.createIcons();
+        }
+
+        function renderDashboardStats() {
+            const totalTypes = inventoryData.length;
+            const totalUnits = inventoryData.reduce((sum, item) => sum + item.quantity, 0);
+
+            const goodItems = inventoryData.filter(item => item.status === 'Baik');
+            const damagedItems = inventoryData.filter(item => item.status === 'Rusak');
+
+            const goodUnits = goodItems.reduce((sum, item) => sum + item.quantity, 0);
+            const damagedUnits = damagedItems.reduce((sum, item) => sum + item.quantity, 0);
+
+            document.getElementById('stat-total-types').textContent = totalTypes;
+            document.getElementById('stat-total-units').textContent = totalUnits;
+            document.getElementById('stat-good-units').textContent = goodUnits;
+            document.getElementById('stat-good-types').textContent = `(${goodItems.length} jenis)`;
+            document.getElementById('stat-damaged-units').textContent = damagedUnits;
+            document.getElementById('stat-damaged-types').textContent = `(${damagedItems.length} jenis)`;
+
+            // Hitung persentase rasio kelayakan berdasarkan jumlah unit
+            const goodPct = totalUnits > 0 ? Math.round((goodUnits / totalUnits) * 100) : 0;
+            const damagedPct = totalUnits > 0 ? (100 - goodPct) : 0;
+
+            document.getElementById('ratio-good-label').textContent = `${goodPct}% (${goodUnits} unit)`;
+            document.getElementById('ratio-good-bar').style.width = `${goodPct}%`;
+
+            document.getElementById('ratio-damaged-label').textContent = `${damagedPct}% (${damagedUnits} unit)`;
+            document.getElementById('ratio-damaged-bar').style.width = `${damagedPct}%`;
+
+            // Render 5 barang terbaru pada dashboard
+            const recentBody = document.getElementById('dashboard-recent-table');
+            const recentList = [...inventoryData]
+                .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+                .slice(0, 5);
+
+            if (recentList.length === 0) {
+                recentBody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-8 text-center text-xs text-slate-400">
+                            Belum ada data perkakas yang tercatat.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                recentBody.innerHTML = recentList.map(item => `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3 px-3 font-semibold text-slate-800">${escapeHtml(item.name)}</td>
+                        <td class="py-3 px-3 text-slate-600">${item.quantity} Unit</td>
+                        <td class="py-3 px-3 text-right">
+                            ${renderStatusBadge(item.status)}
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function renderInventoryTable() {
+            const processed = getProcessedInventory();
+            const totalItems = processed.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+
+            if (currentPage > totalPages) {
+                currentPage = totalPages;
+            }
+
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const paginatedItems = processed.slice(startIndex, startIndex + itemsPerPage);
+
+            const tbody = document.getElementById('inventory-table-body');
+            const emptyState = document.getElementById('inventory-empty-state');
+            const paginationFooter = document.getElementById('pagination-footer');
+
+            if (totalItems === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                paginationFooter.classList.add('hidden');
+
+                const isSearching = document.getElementById('search-input').value.trim() !== '' || 
+                                    document.getElementById('filter-status').value !== 'all';
+
+                if (isSearching && inventoryData.length > 0) {
+                    document.getElementById('empty-state-title').textContent = 'Perkakas Tidak Ditemukan';
+                    document.getElementById('empty-state-desc').textContent = 'Tidak ada barang yang cocok dengan kata kunci atau filter status yang dipilih.';
+                    document.getElementById('empty-state-action').classList.add('hidden');
+                } else {
+                    document.getElementById('empty-state-title').textContent = 'Belum Ada Data Perkakas';
+                    document.getElementById('empty-state-desc').textContent = 'Mulai tambahkan inventaris perkakas pertama Anda untuk memantau stok dan kondisi peralatan.';
+                    document.getElementById('empty-state-action').classList.remove('hidden');
+                }
+            } else {
+                emptyState.classList.add('hidden');
+                paginationFooter.classList.remove('hidden');
+
+                tbody.innerHTML = paginatedItems.map((item, idx) => {
+                    const rowNumber = startIndex + idx + 1;
+                    return `
+                        <tr class="hover:bg-blue-50/30 transition-colors group">
+                            <td class="py-3.5 px-5 font-medium text-slate-500">${rowNumber}</td>
+                            <td class="py-3.5 px-5 font-semibold text-slate-800">${escapeHtml(item.name)}</td>
+                            <td class="py-3.5 px-5 font-medium text-slate-700">${item.quantity} <span class="text-xs text-slate-400 font-normal">Unit</span></td>
+                            <td class="py-3.5 px-5">${renderStatusBadge(item.status)}</td>
+                            <td class="py-3.5 px-5 text-right">
+                                <div class="inline-flex items-center justify-end gap-2">
+                                    <button onclick="openEditModal('${item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white transition-colors" title="Edit Barang">
+                                        <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                                        <span>Edit</span>
+                                    </button>
+                                    <button onclick="openDeleteModal('${item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-600 hover:text-white transition-colors" title="Hapus Barang">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        <span>Hapus</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                // Update Info & Kontrol Pagination
+                const showingFrom = startIndex + 1;
+                const showingTo = Math.min(startIndex + itemsPerPage, totalItems);
+                document.getElementById('pagination-info').textContent = `Menampilkan ${showingFrom}–${showingTo} dari ${totalItems} barang`;
+
+                renderPaginationControls(totalPages);
+            }
+
+            lucide.createIcons();
+        }
+
+        function renderPaginationControls(totalPages) {
+            const container = document.getElementById('pagination-controls');
+            let html = '';
+
+            // Tombol Sebelumnya
+            html += `
+                <button 
+                    onclick="goToPage(${currentPage - 1})" 
+                    ${currentPage === 1 ? 'disabled' : ''}
+                    class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-white disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                >
+                    Sebelumnya
+                </button>
+            `;
+
+            // Nomor Halaman
+            for (let i = 1; i <= totalPages; i++) {
+                const isActive = i === currentPage;
+                html += `
+                    <button 
+                        onclick="goToPage(${i})" 
+                        class="w-8 h-8 rounded-lg text-xs font-bold transition-colors ${isActive ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-white border border-transparent hover:border-slate-200'}"
+                    >
+                        ${i}
+                    </button>
+                `;
+            }
+
+            // Tombol Berikutnya
+            html += `
+                <button 
+                    onclick="goToPage(${currentPage + 1})" 
+                    ${currentPage === totalPages ? 'disabled' : ''}
+                    class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-white disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                >
+                    Berikutnya
+                </button>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function renderStatusBadge(status) {
+            if (status === 'Baik') {
+                return `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-200/70">
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-600"></span>
+                        Baik
+                    </span>
+                `;
+            }
+            return `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200/70">
+                    <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>
+                    Rusak
+                </span>
+            `;
+        }
+
+        // ===================================================================
+        // 8. NOTIFIKASI TOPBAR & TOAST SYSTEM
+        // ===================================================================
+        function toggleNotificationPopover() {
+            const popover = document.getElementById('notif-popover');
+            popover.classList.toggle('hidden');
+        }
+
+        function renderNotificationPopover() {
+            const damagedItems = inventoryData.filter(item => item.status === 'Rusak');
+            const badge = document.getElementById('notif-badge');
+            const countLabel = document.getElementById('notif-damaged-count');
+            const listContainer = document.getElementById('notif-list');
+
+            countLabel.textContent = `${damagedItems.length} Jenis Rusak`;
+
+            if (damagedItems.length > 0) {
+                badge.classList.remove('hidden');
+                listContainer.innerHTML = damagedItems.map(item => `
+                    <div class="p-2.5 rounded-xl bg-red-50/70 border border-red-100 flex items-center justify-between">
+                        <div>
+                            <p class="font-semibold text-slate-800">${escapeHtml(item.name)}</p>
+                            <p class="text-[11px] text-red-600 mt-0.5">Perlu pemeriksaan / perbaikan</p>
+                        </div>
+                        <span class="font-bold text-red-700 bg-white px-2 py-0.5 rounded-lg border border-red-100">${item.quantity} Unit</span>
+                    </div>
+                `).join('');
+            } else {
+                badge.classList.add('hidden');
+                listContainer.innerHTML = `
+                    <div class="py-4 text-center text-slate-500">
+                        <p class="font-medium text-slate-700">Semua Perkakas Baik</p>
+                        <p class="text-[11px] mt-0.5">Tidak ada perkakas rusak yang tercatat saat ini.</p>
+                    </div>
+                `;
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let iconName = 'check-circle-2';
+            let colorClasses = 'bg-white border-green-200 text-slate-800';
+            let iconColor = 'text-green-600 bg-green-50';
+
+            if (type === 'error') {
+                iconName = 'alert-circle';
+                colorClasses = 'bg-white border-red-200 text-slate-800';
+                iconColor = 'text-red-600 bg-red-50';
+            } else if (type === 'info') {
+                iconName = 'info';
+                colorClasses = 'bg-white border-blue-200 text-slate-800';
+                iconColor = 'text-blue-600 bg-blue-50';
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-3 p-3.5 rounded-2xl border shadow-lg ${colorClasses} fade-in`;
+            toast.innerHTML = `
+                <div class="w-8 h-8 rounded-xl ${iconColor} flex items-center justify-center shrink-0">
+                    <i data-lucide="${iconName}" class="w-4 h-4"></i>
+                </div>
+                <p class="text-xs sm:text-sm font-medium flex-1 leading-snug">${escapeHtml(message)}</p>
+                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(-6px)';
+                    toast.style.transition = 'all 0.2s ease';
+                    setTimeout(() => toast.remove(), 200);
+                }
+            }, 3500);
+        }
+
+        // ===================================================================
+        // 9. UTILITAS WAKTU REAL-TIME & KEAMANAN TEKS
+        // ===================================================================
+        function updateClock() {
+            const clockEl = document.getElementById('realtime-clock');
+            if (!clockEl) return;
+
+            const now = new Date();
+            const optionsDate = { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' };
+            const dateStr = now.toLocaleDateString('id-ID', optionsDate);
+            const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            clockEl.textContent = `${dateStr} • ${timeStr}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Menutup popover notifikasi jika klik di luar area
+        document.addEventListener('click', function(event) {
+            const popover = document.getElementById('notif-popover');
+            const notifBtn = document.getElementById('notif-btn');
+            if (popover && !popover.classList.contains('hidden')) {
+                if (!popover.contains(event.target) && !notifBtn.contains(event.target)) {
+                    popover.classList.add('hidden');
+                }
+            }
+        });
+
+        // Menutup modal dengan tombol Escape
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeItemModal();
+                closeDeleteModal();
+                closeLogoutModal();
+            }
+        });
+
+        // ===================================================================
+        // 10. BOOTSTRAP APLIKASI SAAT HALAMAN DIMUAT
+        // ===================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadInventoryData();
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            if (isAuthenticated()) {
+                navigateTo('app');
+            } else {
+                navigateTo('landing');
+            }
+        });
+    </script>
+</body>
+</html>
